@@ -20,14 +20,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - name: 비밀값으로 설정 파일·서명 열쇠 만들기
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$GOOGLE_SERVICES_JSON_B64" ] || [ -z "$KEYSTORE_B64" ]; then echo "비밀값이 아직 없습니다"; exit 1; fi
-          echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
-          echo "$KEYSTORE_B64" | base64 -d > app/release.keystore
+          if [ -z "$GOOGLE_SERVICES_JSON_B64" ] || [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then echo "비밀값이 아직 없습니다"; exit 1; fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_B64" | tr -d '\r\n ' | base64 -d > app/google-services.json
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > app/release.keystore
       - name: APK 빌드
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -51,7 +54,7 @@ jobs:
       - name: 릴리스에 올리기
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.ver.outputs.v }}
-          name: 저기요 ${{ steps.ver.outputs.v }}
+          tag_name: v${{ steps.ver.outputs.v }}-b${{ github.run_number }}
+          name: 저기요 ${{ steps.ver.outputs.v }} (빌드 ${{ github.run_number }})
           files: out/*.apk
           make_latest: true

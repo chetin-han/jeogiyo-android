@@ -88,6 +88,8 @@
             <!-- 화면은 항상 크롬으로 (삼성 인터넷 등 다른 브라우저는 알림 연동이 안 됨) -->
             <meta-data android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER"
                 android:value="com.android.chrome" />
+            <meta-data android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER_NAME"
+                android:value="Chrome" />
 
             <meta-data
                 android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
@@ -175,6 +177,15 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <activity android:name=".RingActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <receiver android:name=".AckReceiver" android:exported="false" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_notification_icon" />

@@ -39,12 +39,17 @@ public class LauncherActivity
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
         JeogiyoMessagingService.ensureChannels(this);
+        // 알림을 눌러 들어온 경우: 그 요청은 3분 동안 다시 울리지 않게
+        if (getIntent() != null && getIntent().hasExtra("jg_tag")) JeogiyoMessagingService.ack(this, getIntent().getStringExtra("jg_tag"));
         SharedPreferences p = getSharedPreferences(JeogiyoMessagingService.PREFS, MODE_PRIVATE);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !p.getBoolean("askedNoti", false)) {
             p.edit().putBoolean("askedNoti", true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTI);
+        } else if (p.getString("fcm", null) != null) {
+            launchOnce();   // 토큰이 이미 있으면 바로 열기 (새 토큰은 onNewToken이 저장)
+            refreshToken();
         } else {
             fetchTokenThenLaunch();
         }
@@ -74,6 +79,15 @@ public class LauncherActivity
         } catch (Exception e) {
             h.post(this::launchOnce);
         }
+    }
+
+    private void refreshToken() {
+        try {
+            FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+                if (t.isSuccessful() && t.getResult() != null)
+                    getSharedPreferences(JeogiyoMessagingService.PREFS, MODE_PRIVATE).edit().putString("fcm", t.getResult()).apply();
+            });
+        } catch (Exception e) { }
     }
 
     private void launchOnce() {
